@@ -1,5 +1,5 @@
 "use client"
-import { useForm, Controller } from "react-hook-form"
+import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { WarningCircleIcon, CheckCircleIcon } from "@phosphor-icons/react"
 import { Input } from "@/components/ui/input"
@@ -10,38 +10,47 @@ import {
 import { RefCombobox } from "@/components/ref-combobox"
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button"
 import { useRefs, useDispatchSubmit } from "@/components/dispatch-shared"
-import { mobileDispatchSchema } from "@/lib/dispatch-schema"
-import type { MobileDispatchInputs } from "@/lib/dispatch-schema"
+import { mobileIosDispatchSchema, mobileAndroidDispatchSchema } from "@/lib/dispatch-schema"
+import type {
+  MobileIosDispatchInputs,
+  MobileAndroidDispatchInputs,
+} from "@/lib/dispatch-schema"
 
-export function MobileDispatchForm(): React.JSX.Element {
+type FormValues = MobileIosDispatchInputs & MobileAndroidDispatchInputs
+type MobileDispatchFormProps = Readonly<{
+  project: "tb-mobile-ios" | "tb-mobile-android"
+}>
+
+export function MobileDispatchForm({ project }: MobileDispatchFormProps): React.JSX.Element {
+  const isIos = project === "tb-mobile-ios"
   const { status, errorMessage, runUrl, runLoading, submit } =
-    useDispatchSubmit("tb-mobile")
+    useDispatchSubmit(project)
 
   const {
     control, handleSubmit, watch, setValue,
     formState: { isSubmitting },
-  } = useForm<MobileDispatchInputs>({
-    resolver: zodResolver(mobileDispatchSchema),
+  } = useForm<FormValues>({
+    // zod strips the other platform's defaults, so they never reach the API.
+    resolver: zodResolver(
+      isIos ? mobileIosDispatchSchema : mobileAndroidDispatchSchema
+    ) as unknown as Resolver<FormValues>,
     defaultValues: {
       deploy_ref: "",
-      platform: "all",
       target: "testflight",
       android_track: "alpha",
       release_notes: "",
     },
   })
 
-  const { refs, loading: refsLoading } = useRefs("tb-mobile", (ref) =>
+  const { refs, loading: refsLoading } = useRefs(project, (ref) =>
     setValue("deploy_ref", ref, { shouldValidate: true })
   )
 
-  const platform = watch("platform")
   const target = watch("target")
 
-  const showReleaseNotes =
-    (platform === "ios" || platform === "all") && target === "production"
+  const showReleaseNotes = isIos && target === "production"
 
-  async function onSubmit(values: MobileDispatchInputs) {
+  async function onSubmit(values: FormValues) {
     await submit({
       ...values,
       ...(values.release_notes ? {} : { release_notes: undefined }),
@@ -69,25 +78,7 @@ export function MobileDispatchForm(): React.JSX.Element {
         />
       </div>
 
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor="platform">Platform</Label>
-        <Controller
-          control={control}
-          name="platform"
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="platform" className="w-full min-w-0 max-w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">all</SelectItem>
-                <SelectItem value="ios">ios</SelectItem>
-                <SelectItem value="android">android</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-        />
-      </div>
-
-      {(platform === "ios" || platform === "all") && (
+      {isIos && (
         <div className="min-w-0 space-y-1">
           <Label htmlFor="target">iOS Target</Label>
           <Controller
@@ -106,7 +97,7 @@ export function MobileDispatchForm(): React.JSX.Element {
         </div>
       )}
 
-      {(platform === "android" || platform === "all") && (
+      {!isIos && (
         <div className="min-w-0 space-y-1">
           <Label htmlFor="android_track">Android Track</Label>
           <Controller

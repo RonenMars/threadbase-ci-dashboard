@@ -29,7 +29,7 @@ describe("DispatchForm mobile width", () => {
     expect(trigger?.className).toContain("min-w-0")
     expect(trigger?.className).not.toMatch(/(?:^|\s)w-56(?:\s|$)/)
     expect(trigger?.className).toContain("sm:w-56")
-    expect(screen.getByText("Threadbase Mobile")).toBeInTheDocument()
+    expect(screen.getByText("Threadbase Mobile iOS")).toBeInTheDocument()
   })
 
   it("stacks the card header so title and switcher can share narrow viewports", () => {

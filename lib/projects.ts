@@ -2,12 +2,14 @@ import { z } from "zod"
 import { env } from "@/lib/env"
 import type { ProjectId } from "@/lib/project-options"
 import {
-  mobileDispatchSchema,
+  mobileIosDispatchSchema,
+  mobileAndroidDispatchSchema,
   mobileQaDispatchSchema,
   streamerDispatchSchema,
 } from "@/lib/dispatch-schema"
 import type {
-  MobileDispatchInputs,
+  MobileIosDispatchInputs,
+  MobileAndroidDispatchInputs,
   MobileQaDispatchInputs,
   StreamerDispatchInputs,
 } from "@/lib/dispatch-schema"
@@ -34,24 +36,39 @@ type ProjectDef<Inputs> = {
   buildDispatchBody: (inputs: Inputs, correlationId: string) => DispatchBody
 }
 
-const mobile: ProjectDef<MobileDispatchInputs> = {
-  id: "tb-mobile",
-  label: "Threadbase Mobile",
+// Both deploy workflows check out `inputs.deploy_ref` (not the dispatch `ref`),
+// so it has to be passed through as an input too — otherwise every run would
+// check out the workflow file's default of "main". GitHub rejects any input a
+// workflow does not declare, so each project sends only its own.
+const mobileIos: ProjectDef<MobileIosDispatchInputs> = {
+  id: "tb-mobile-ios",
+  label: "Threadbase Mobile iOS",
   repo: env.TB_MOBILE_REPO,
-  workflow: env.TB_MOBILE_WORKFLOW_ID,
-  schema: mobileDispatchSchema,
+  workflow: env.TB_MOBILE_IOS_WORKFLOW_ID,
+  schema: mobileIosDispatchSchema,
   buildDispatchBody: (inputs, correlationId) => ({
     ref: inputs.deploy_ref,
     inputs: {
-      platform: inputs.platform,
       target: inputs.target,
-      android_track: inputs.android_track,
-      // deploy.yml checks out `inputs.deploy_ref` (not the dispatch `ref`), so
-      // it has to be passed through as an input too — otherwise every run would
-      // check out the workflow file's default of "main".
       deploy_ref: inputs.deploy_ref,
       correlation_id: correlationId,
       ...(inputs.release_notes ? { release_notes: inputs.release_notes } : {}),
+    },
+  }),
+}
+
+const mobileAndroid: ProjectDef<MobileAndroidDispatchInputs> = {
+  id: "tb-mobile-android",
+  label: "Threadbase Mobile Android",
+  repo: env.TB_MOBILE_REPO,
+  workflow: env.TB_MOBILE_ANDROID_WORKFLOW_ID,
+  schema: mobileAndroidDispatchSchema,
+  buildDispatchBody: (inputs, correlationId) => ({
+    ref: inputs.deploy_ref,
+    inputs: {
+      android_track: inputs.android_track,
+      deploy_ref: inputs.deploy_ref,
+      correlation_id: correlationId,
     },
   }),
 }
@@ -66,7 +83,7 @@ const mobileQa: ProjectDef<MobileQaDispatchInputs> = {
     ref: inputs.deploy_ref,
     inputs: {
       platform: inputs.platform,
-      // qa.yml checks out `inputs.deploy_ref`, same as deploy.yml.
+      // qa.yml checks out `inputs.deploy_ref`, same as the deploy workflows.
       deploy_ref: inputs.deploy_ref,
       groups: inputs.groups,
       correlation_id: correlationId,
@@ -95,17 +112,19 @@ const streamer: ProjectDef<StreamerDispatchInputs> = {
 
 // Union so callers can hold "some project" without narrowing the input type.
 export type Project =
-  | ProjectDef<MobileDispatchInputs>
+  | ProjectDef<MobileIosDispatchInputs>
+  | ProjectDef<MobileAndroidDispatchInputs>
   | ProjectDef<MobileQaDispatchInputs>
   | ProjectDef<StreamerDispatchInputs>
 
 const REGISTRY: Record<ProjectId, Project> = {
-  "tb-mobile": mobile,
+  "tb-mobile-ios": mobileIos,
+  "tb-mobile-android": mobileAndroid,
   "tb-mobile-qa": mobileQa,
   "tb-streamer": streamer,
 }
 
-export const PROJECTS: Project[] = [mobile, mobileQa, streamer]
+export const PROJECTS: Project[] = [mobileIos, mobileAndroid, mobileQa, streamer]
 export function isProjectId(id: string): id is ProjectId {
   return Object.hasOwn(REGISTRY, id)
 }
@@ -117,7 +136,7 @@ export function getProject(id: string): Project | null {
 
 /**
  * Maps a workflow_run webhook back to its project id, so the event lands in the
- * right per-project event list. The repo alone is not enough: tb-mobile's Deploy
+ * right per-project event list. The repo alone is not enough: tb-mobile's deploy
  * and QA workflows share a repo, and its CI runs belong to neither. The workflow
  * config may be a file name or a numeric id, so both are matched. The repo match
  * is case-insensitive because payload casing can differ from our config.

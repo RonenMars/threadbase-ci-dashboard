@@ -20,7 +20,8 @@ export function DispatchForm({ includeLocalEnvironments }: DispatchFormProps): R
       </CardHeader>
       <CardContent className="min-w-0">
         {/* key remounts the form on project switch so its default ref/inputs reset. */}
-        {project === "tb-mobile" && <MobileDispatchForm key="tb-mobile" />}
+        {project === "tb-mobile-ios" && <MobileDispatchForm key={project} project={project} />}
+        {project === "tb-mobile-android" && <MobileDispatchForm key={project} project={project} />}
         {project === "tb-mobile-qa" && <MobileQaDispatchForm key="tb-mobile-qa" />}
         {project === "tb-streamer" && (
           <StreamerDispatchForm
