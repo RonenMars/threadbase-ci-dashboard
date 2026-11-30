@@ -1,39 +1,38 @@
 import { describe, it, expect } from "vitest"
-import { mobileDispatchSchema as dispatchInputsSchema } from "@/lib/dispatch-schema"
+import { mobileIosDispatchSchema, mobileAndroidDispatchSchema } from "@/lib/dispatch-schema"
 
-describe("mobileDispatchSchema", () => {
-  const valid = {
-    deploy_ref: "main",
-    platform: "ios" as const,
-    target: "testflight" as const,
-    android_track: "alpha" as const,
-  }
+describe("mobileIosDispatchSchema", () => {
+  const valid = { deploy_ref: "main", target: "testflight" as const }
 
   it("accepts valid minimal input", () => {
-    expect(() => dispatchInputsSchema.parse(valid)).not.toThrow()
+    expect(() => mobileIosDispatchSchema.parse(valid)).not.toThrow()
   })
 
   it("accepts optional release_notes", () => {
     expect(() =>
-      dispatchInputsSchema.parse({ ...valid, release_notes: "v1.2 update" })
+      mobileIosDispatchSchema.parse({ ...valid, release_notes: "v1.2 update" })
     ).not.toThrow()
   })
 
   it("rejects empty deploy_ref", () => {
-    expect(() =>
-      dispatchInputsSchema.parse({ ...valid, deploy_ref: "" })
-    ).toThrow()
+    expect(() => mobileIosDispatchSchema.parse({ ...valid, deploy_ref: "" })).toThrow()
   })
 
-  it("rejects invalid platform", () => {
-    expect(() =>
-      dispatchInputsSchema.parse({ ...valid, platform: "windows" })
-    ).toThrow()
+  it("rejects invalid target", () => {
+    expect(() => mobileIosDispatchSchema.parse({ ...valid, target: "appstore" })).toThrow()
+  })
+})
+
+describe("mobileAndroidDispatchSchema", () => {
+  const valid = { deploy_ref: "main", android_track: "alpha" as const }
+
+  it("accepts valid input", () => {
+    expect(() => mobileAndroidDispatchSchema.parse(valid)).not.toThrow()
   })
 
   it("rejects invalid android_track", () => {
     expect(() =>
-      dispatchInputsSchema.parse({ ...valid, android_track: "staging" })
+      mobileAndroidDispatchSchema.parse({ ...valid, android_track: "staging" })
     ).toThrow()
   })
 })

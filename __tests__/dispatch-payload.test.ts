@@ -4,7 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 vi.mock("@/lib/env", () => ({
   env: {
     TB_MOBILE_REPO: "owner/mobile",
-    TB_MOBILE_WORKFLOW_ID: "deploy.yml",
+    TB_MOBILE_IOS_WORKFLOW_ID: "deploy-ios.yml",
+    TB_MOBILE_ANDROID_WORKFLOW_ID: "deploy-android.yml",
     TB_MOBILE_QA_WORKFLOW_ID: "qa.yml",
     TB_STREAMER_REPO: "owner/streamer",
     TB_STREAMER_WORKFLOW_ID: "release.yml",
@@ -28,23 +29,21 @@ describe("triggerDispatch payload", () => {
     return { url: url as string, body: JSON.parse(init.body as string) }
   }
 
-  describe("tb-mobile", () => {
-    const mobile = getProject("tb-mobile")!
+  describe("tb-mobile-ios", () => {
+    const ios = getProject("tb-mobile-ios")!
 
     async function dispatchAndReadBody(release_notes?: string) {
-      await triggerDispatch(mobile, {
+      await triggerDispatch(ios, {
         deploy_ref: "feat/my-branch",
-        platform: "all",
         target: "testflight",
-        android_track: "alpha",
         ...(release_notes ? { release_notes } : {}),
       })
       return lastRequest().body
     }
 
-    it("targets the mobile repo + workflow", async () => {
+    it("targets the mobile repo + iOS workflow", async () => {
       await dispatchAndReadBody()
-      expect(lastRequest().url).toContain("owner/mobile/actions/workflows/deploy.yml")
+      expect(lastRequest().url).toContain("owner/mobile/actions/workflows/deploy-ios.yml/")
     })
 
     it("sends deploy_ref as the git ref", async () => {
@@ -52,21 +51,31 @@ describe("triggerDispatch payload", () => {
       expect(body.ref).toBe("feat/my-branch")
     })
 
-    // deploy.yml checks out `inputs.deploy_ref`, not the dispatch `ref`. If this
-    // is dropped, every run silently builds the workflow default ("main").
-    it("also passes deploy_ref through as a workflow input", async () => {
+    // GitHub answers 422 to any input the workflow does not declare. deploy_ref
+    // must be there too: the workflow checks it out, not the dispatch `ref`.
+    it("sends only inputs deploy-ios.yml declares", async () => {
       const body = await dispatchAndReadBody()
+      expect(Object.keys(body.inputs).sort()).toEqual(["correlation_id", "deploy_ref", "target"])
       expect(body.inputs.deploy_ref).toBe("feat/my-branch")
-    })
-
-    it("omits release_notes when not provided", async () => {
-      const body = await dispatchAndReadBody()
-      expect(body.inputs).not.toHaveProperty("release_notes")
     })
 
     it("includes release_notes when provided", async () => {
       const body = await dispatchAndReadBody("what's new")
       expect(body.inputs.release_notes).toBe("what's new")
+    })
+  })
+
+  describe("tb-mobile-android", () => {
+    it("targets the Android workflow and sends only inputs it declares", async () => {
+      await triggerDispatch(getProject("tb-mobile-android")!, {
+        deploy_ref: "feat/my-branch",
+        android_track: "internal",
+      })
+      const { url, body } = lastRequest()
+      expect(url).toContain("owner/mobile/actions/workflows/deploy-android.yml/")
+      expect(body.ref).toBe("feat/my-branch")
+      expect(Object.keys(body.inputs).sort()).toEqual(["android_track", "correlation_id", "deploy_ref"])
+      expect(body.inputs.android_track).toBe("internal")
     })
   })
 
@@ -124,12 +133,10 @@ describe("triggerDispatch payload", () => {
   describe("correlation id", () => {
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-    it("sends a generated uuid to tb-mobile and returns it", async () => {
-      const returned = await triggerDispatch(getProject("tb-mobile")!, {
+    it("sends a generated uuid to tb-mobile-ios and returns it", async () => {
+      const returned = await triggerDispatch(getProject("tb-mobile-ios")!, {
         deploy_ref: "main",
-        platform: "all",
         target: "testflight",
-        android_track: "alpha",
       })
       expect(returned).toMatch(UUID)
       expect(lastRequest().body.inputs.correlation_id).toBe(returned)
@@ -146,13 +153,8 @@ describe("triggerDispatch payload", () => {
     })
 
     it("uses a fresh id per dispatch so runs never collide", async () => {
-      const mobile = getProject("tb-mobile")!
-      const inputs = {
-        deploy_ref: "main",
-        platform: "all",
-        target: "testflight",
-        android_track: "alpha",
-      } as const
+      const mobile = getProject("tb-mobile-ios")!
+      const inputs = { deploy_ref: "main", target: "testflight" } as const
       const first = await triggerDispatch(mobile, { ...inputs })
       const second = await triggerDispatch(mobile, { ...inputs })
       expect(first).not.toBe(second)
@@ -164,7 +166,8 @@ describe("triggerDispatch payload", () => {
 // file QA runs (and every CI run) under Deploy.
 describe("projectIdForWorkflowRun", () => {
   it("routes each tb-mobile workflow to its own project", () => {
-    expect(projectIdForWorkflowRun("owner/mobile", ".github/workflows/deploy.yml", 1)).toBe("tb-mobile")
+    expect(projectIdForWorkflowRun("owner/mobile", ".github/workflows/deploy-ios.yml", 1)).toBe("tb-mobile-ios")
+    expect(projectIdForWorkflowRun("owner/mobile", ".github/workflows/deploy-android.yml", 5)).toBe("tb-mobile-android")
     expect(projectIdForWorkflowRun("owner/mobile", ".github/workflows/qa.yml", 2)).toBe("tb-mobile-qa")
   })
 

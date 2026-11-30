@@ -1,12 +1,13 @@
 export const PROJECT_OPTIONS = [
-  { id: "tb-mobile", label: "Threadbase Mobile" },
+  { id: "tb-mobile-ios", label: "Threadbase Mobile iOS" },
+  { id: "tb-mobile-android", label: "Threadbase Mobile Android" },
   { id: "tb-mobile-qa", label: "Threadbase Mobile QA" },
   { id: "tb-streamer", label: "Threadbase Streamer" },
 ] as const
 
 export type ProjectId = (typeof PROJECT_OPTIONS)[number]["id"]
 
-export const DEFAULT_PROJECT_ID: ProjectId = "tb-mobile"
+export const DEFAULT_PROJECT_ID: ProjectId = "tb-mobile-ios"
 
 export const STREAMER_DEPLOYMENT_ENV_VALUES = [
   "fly-prod",
