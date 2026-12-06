@@ -17,6 +17,8 @@ Follow-on work after **Phase 1** (shipped in [#18](https://github.com/RonenMars/
 
 ## Phase 2 — Preview login (hash Vercel URLs)
 
+Tracked in [#28](https://github.com/RonenMars/threadbase-ci-dashboard/issues/28).
+
 **Problem:** Preview hosts look like `tb-dashboard-<hash>-….vercel.app`. GitHub/Google OAuth apps need exact callback URLs, so Sign in with GitHub fails on those hosts.
 
 **Approach:** Preview-only Credentials (shared access code), gated so production cannot enable it.
@@ -46,6 +48,8 @@ Follow-on work after **Phase 1** (shipped in [#18](https://github.com/RonenMars/
 
 ## Phase 3 — Multi-provider identity
 
+Tracked in [#29](https://github.com/RonenMars/threadbase-ci-dashboard/issues/29) and [#32](https://github.com/RonenMars/threadbase-ci-dashboard/issues/32).
+
 **Problem:** Login is GitHub-only. Want Google (and Credentials where appropriate) while keeping one `users` row and existing roles.
 
 **Approach:** Auth.js multiple providers + account linking by verified email. GitHub App remains the API credential.
@@ -74,6 +78,8 @@ Follow-on work after **Phase 1** (shipped in [#18](https://github.com/RonenMars/
 ---
 
 ## Phase 4 — Dispatch attribution (recommended)
+
+Tracked in [#33](https://github.com/RonenMars/threadbase-ci-dashboard/issues/33).
 
 **Problem:** After Phase 1, GitHub Actions shows the **App** as actor, not the human who clicked Deploy.
 

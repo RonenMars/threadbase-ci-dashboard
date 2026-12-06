@@ -9,6 +9,8 @@ The three features below are ordered by dependency: **invite** and **block** bot
 
 ## Feature 1: Invite user
 
+Tracked in [#30](https://github.com/RonenMars/threadbase-ci-dashboard/issues/30).
+
 **Goal:** an admin pre-authorizes a person before their first sign-in, choosing their role, instead of everyone landing as `viewer` and waiting to be promoted.
 
 **The core question — how is identity matched?** GitHub OAuth gives us the user's `email` and GitHub `login` at sign-in. An invite must key on one of those so the role attaches when they first sign in. Email is the safer key (stable, unique in our schema); GitHub login is friendlier to type. Recommend keying on **email**, with GitHub username as an optional display hint.
@@ -46,6 +48,8 @@ In the `signIn` / `session` callback (where first-user-admin already lives): whe
 
 ## Feature 2: Block user
 
+Tracked in [#31](https://github.com/RonenMars/threadbase-ci-dashboard/issues/31).
+
 **Goal:** revoke dashboard access **reversibly**, without deleting the row (which loses their history/token association). A blocked user can sign in via GitHub but is denied at the app boundary.
 
 ### Schema
@@ -75,6 +79,8 @@ Since `status` isn't in the session today, the cleanest path is to surface it on
 ---
 
 ## Feature 3: Audit log
+
+Tracked in [#34](https://github.com/RonenMars/threadbase-ci-dashboard/issues/34).
 
 **Goal:** a record of admin/deploy actions (who, what, when) for accountability. Additive — no dependency on the above.
 
