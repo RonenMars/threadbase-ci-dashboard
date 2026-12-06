@@ -56,6 +56,9 @@ Keep the values in env for secrets/overrides, but the *shape* lives in code beca
 - The Redis event entries need a `project` tag so the SSE stream and history can filter by project. Today the `ci:events` list is global; make it `ci:events:<project>` or add a `project` field to each entry.
 
 ## Roles
+
+Tracked in [#27](https://github.com/RonenMars/threadbase-ci-dashboard/issues/27).
+
 Role gating stays the same (deployer/admin can dispatch), but consider **per-project roles** later — someone might deploy streamer but not mobile. Out of scope for v1; note it.
 
 ## Verification
